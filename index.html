@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>英文電郵文法檢查</title>
+<style>
+  :root{
+    --bg:#edf0f6; --panel:#ffffff; --panel2:#f6f8fc; --ink:#16203a; --muted:#5b6b8c;
+    --line:#d9e0ee; --accent:#1d4ed8; --accent-ink:#ffffff; --accent-soft:#e3ebfd;
+    --amber:#b45309; --amber-bg:#fef3c7; --red:#b91c1c; --red-bg:#fee2e2;
+    --green:#15803d; --green-bg:#dcfce7; --violet:#6d28d9; --violet-bg:#ede9fe;
+    --shadow:0 10px 30px rgba(22,32,58,.10);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1220; --panel:#161e33; --panel2:#1b2742; --ink:#eef2fb; --muted:#a5b3d1;
+      --line:#2b3a5e; --accent:#5b8cff; --accent-ink:#0b1226; --accent-soft:#22345f;
+      --amber:#fbbf24; --amber-bg:#3a2c07; --red:#fca5a5; --red-bg:#3d1414;
+      --green:#86efac; --green-bg:#0f2e1a; --violet:#c4b5fd; --violet-bg:#2a1a4d;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang HK","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{min-height:40px;cursor:pointer}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 18px 40px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+  h1{font-size:clamp(26px,4.5vw,38px);line-height:1.15;margin:0;letter-spacing:.01em}
+  .sub{color:var(--muted);margin:8px 0 0;max-width:640px}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);
+    font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;white-space:nowrap}
+  @media (prefers-color-scheme: dark){.badge{color:#bcd2ff}}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  @media (max-width:880px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .card h2{font-size:17px;margin:0 0 4px}
+  .card .hint{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+  label.f{display:block;font-weight:700;font-size:14px;margin:16px 0 6px}
+  label.f:first-of-type{margin-top:0}
+  label.f .opt{color:var(--muted);font-weight:400;font-size:12.5px}
+  input[type=text],textarea,select{
+    width:100%;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;
+    padding:11px 13px;outline:none;transition:border-color .15s;
+  }
+  input[type=text]:focus,textarea:focus,select:focus{border-color:var(--accent)}
+  textarea{resize:vertical;line-height:1.65}
+  #body{min-height:300px;font-size:16px}
+  #corrected{min-height:220px;font-size:15.5px;background:var(--panel2)}
+  .meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12.5px;margin-top:6px;flex-wrap:wrap}
+  .meta .over{color:var(--red);font-weight:700}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row>div{flex:1 1 180px}
+  .seg{display:flex;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-weight:700;color:var(--muted);min-height:40px}
+  .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+  .seg-note{color:var(--muted);font-size:12.5px;margin-top:6px}
+  select{min-height:48px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+  .btn{border:1.5px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 18px;font-weight:700;min-height:46px}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);flex:1 1 200px;font-size:16px}
+  .btn.primary:disabled{opacity:.55;cursor:wait}
+  .btn.small{min-height:38px;padding:7px 14px;font-size:14px}
+  .privacy{margin-top:16px;background:var(--amber-bg);border-radius:12px;padding:12px 14px;font-size:13.5px;color:var(--ink)}
+  .privacy strong{color:var(--amber)}
+  .status{border-radius:12px;padding:13px 15px;font-size:14.5px;margin-bottom:14px;display:none}
+  .status.show{display:block}
+  .status.err{background:var(--red-bg);color:var(--ink)}
+  .status.ok{background:var(--green-bg);color:var(--ink)}
+  .status.info{background:var(--accent-soft);color:var(--ink)}
+  .summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:96px}
+  .stat b{font-size:22px;display:block;line-height:1.1}
+  .stat span{color:var(--muted);font-size:12.5px}
+  .empty{color:var(--muted);text-align:center;padding:34px 12px;border:1.5px dashed var(--line);border-radius:12px;font-size:14.5px}
+  .issue{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--panel)}
+  .issue.resolved{opacity:.55}
+  .issue-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .tag{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px}
+  .tag.spell{background:var(--red-bg);color:var(--red)}
+  .tag.grammar{background:var(--amber-bg);color:var(--amber)}
+  .tag.punct{background:var(--violet-bg);color:var(--violet)}
+  .tag.style{background:var(--accent-soft);color:var(--accent)}
+  @media (prefers-color-scheme: dark){.tag.style{color:#bcd2ff}}
+  .where{color:var(--muted);font-size:12.5px}
+  .snippet{font-size:15px;background:var(--panel2);border-radius:9px;padding:9px 12px;margin:0 0 9px;word-break:break-word}
+  .snippet mark{background:var(--red-bg);color:var(--red);border-radius:4px;padding:0 3px;font-weight:700}
+  .issue.resolved .snippet mark{background:var(--green-bg);color:var(--green)}
+  .msg{margin:0 0 10px;font-size:14.5px}
+  .sugs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .sugs .lbl{color:var(--muted);font-size:13px}
+  .chip{border:1.5px solid var(--green);color:var(--green);background:transparent;border-radius:999px;
+    padding:6px 14px;font-weight:700;min-height:38px;font-size:14.5px}
+  .chip:hover{background:var(--green-bg)}
+  .chip:disabled{opacity:.5;cursor:default}
+  .applied-note{color:var(--green);font-weight:700;font-size:13.5px}
+  .tone{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+  .tone h3{margin:0 0 4px;font-size:15.5px}
+  .tone p.note{color:var(--muted);font-size:13px;margin:0 0 10px}
+  .tone ul{margin:0;padding-left:20px}
+  .tone li{margin:7px 0;font-size:14.5px}
+  .tone code{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
+  .result-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+  footer{margin-top:26px;color:var(--muted);font-size:13.5px;text-align:center;line-height:1.8}
+  footer a{color:var(--accent);font-weight:700;padding:6px 2px;display:inline-block}
+  .spin{display:inline-block;width:15px;height:15px;border:2.5px solid currentColor;border-top-color:transparent;
+    border-radius:50%;vertical-align:-2px;margin-right:8px;animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+  .toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);
+    padding:11px 20px;border-radius:999px;font-weight:700;font-size:14.5px;opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;z-index:50;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>英文電郵文法檢查</h1>
+      <p class="sub">貼上英文電郵，即時檢查文法、串字同標點，逐項睇建議，一鍵套用同複製改正版。</p>
+    </div>
+    <span class="badge">免費 · 唔使 API key</span>
+  </header>
+
+  <div class="grid">
+    <!-- 輸入 -->
+    <section class="card" aria-label="輸入電郵">
+      <h2>1. 貼上電郵</h2>
+      <p class="hint">主旨同正文會一齊檢查。</p>
+
+      <label class="f" for="subject">主旨 <span class="opt">（可選）</span></label>
+      <input type="text" id="subject" placeholder="e.g. Meeting reschedule request" autocomplete="off">
+
+      <label class="f" for="body">正文</label>
+      <textarea id="body" placeholder="Dear Mr Chan,&#10;&#10;I am writing to …" spellcheck="false"></textarea>
+      <div class="meta">
+        <span id="count">0 字 · 0 詞</span>
+        <span id="size">0 / 20 KB</span>
+      </div>
+
+      <div class="row">
+        <div>
+          <label class="f" id="tone-label">語氣</label>
+          <div class="seg" role="group" aria-labelledby="tone-label">
+            <button type="button" id="tone-formal" aria-pressed="true">正式</button>
+            <button type="button" id="tone-friendly" aria-pressed="false">友善</button>
+          </div>
+          <div class="seg-note" id="tone-note">正式：用較嚴格嘅檢查標準，並提示避免縮寫、用 Dear / Kind regards。</div>
+        </div>
+        <div>
+          <label class="f" for="lang">英文版本</label>
+          <select id="lang">
+            <option value="en-GB" selected>英式英文 (en-GB)</option>
+            <option value="en-US">美式英文 (en-US)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="check">檢查文法同串字</button>
+        <button type="button" class="btn" id="sample">試吓範例</button>
+        <button type="button" class="btn" id="clear">清除</button>
+      </div>
+
+      <div class="privacy">
+        <strong>私隱提示：</strong>按「檢查」時，主旨同正文會傳送去 LanguageTool 嘅伺服器做分析。唔好貼上機密內容（例如密碼、客戶個人資料）。呢頁唔會儲存你嘅電郵內容。
+      </div>
+    </section>
+
+    <!-- 結果 -->
+    <section class="card" aria-label="檢查結果">
+      <h2>2. 檢查結果</h2>
+      <p class="hint">撳綠色建議即可套用到改正版；亦可以一次過套用全部首選建議。</p>
+
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+
+      <div id="results">
+        <div class="empty">未檢查。貼上電郵、揀好語氣，再按「檢查文法同串字」。</div>
+      </div>
+
+      <div id="corrected-block" hidden>
+        <label class="f" for="corrected">改正版</label>
+        <textarea id="corrected" spellcheck="false"></textarea>
+        <div class="meta"><span id="corrected-note">可以直接改；改完之後要重新檢查，先可以再套用建議。</span></div>
+        <div class="result-actions">
+          <button type="button" class="btn primary" id="copy" style="flex:1 1 160px">複製改正版</button>
+          <button type="button" class="btn" id="apply-all">套用全部首選建議</button>
+          <button type="button" class="btn" id="use-corrected">用改正版取代原文</button>
+        </div>
+      </div>
+
+      <div class="tone" id="tone-block" hidden>
+        <h3 id="tone-title">語氣提示</h3>
+        <p class="note">以下係按你揀嘅語氣提供嘅本地電郵禮儀提示，唔會自動改寫電郵，亦唔會改變原意、姓名、日期或數字——用唔用由你決定。</p>
+        <ul id="tone-list"></ul>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    文法同串字檢查由 <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a> 提供（免費公開 API，有用量限制）。<br>
+    <button type="button" class="btn small" id="download" style="margin-top:8px">下載呢頁做單一 HTML 檔（可 upload 去 GitHub Pages）</button>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var API = "https://api.languagetool.org/v2/check";
+  var MAX_BYTES = 20 * 1024;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var subjectEl = $("subject"), bodyEl = $("body"), langEl = $("lang");
+  var checkBtn = $("check"), statusEl = $("status"), resultsEl = $("results");
+  var correctedBlock = $("corrected-block"), correctedEl = $("corrected");
+  var toneBlock = $("tone-block"), toneList = $("tone-list"), toneTitle = $("tone-title");
+
+  var tone = "formal";
+  var state = null; // { text, subjectLen, matches:[{offset,length,message,cat,replacements,resolved,applied}], stale }
+
+  /* ---------- 小工具 ---------- */
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function byteLen(s){ return new TextEncoder().encode(s).length; }
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  }
+  function setStatus(kind, html){
+    if(!kind){ statusEl.className = "status"; statusEl.innerHTML = ""; return; }
+    statusEl.className = "status show " + kind;
+    statusEl.innerHTML = html;
+  }
+  function combinedText(){
+    var s = subjectEl.value.trim(), b = bodyEl.value;
+    return s ? s + "\n\n" + b : b;
+  }
+  function updateCount(){
+    var b = bodyEl.value;
+    var words = (b.trim().match(/\S+/g) || []).length;
+    $("count").textContent = b.length + " 字 · " + words + " 詞";
+    var bytes = byteLen(combinedText());
+    var sizeEl = $("size");
+    sizeEl.textContent = (bytes/1024).toFixed(1) + " / 20 KB";
+    sizeEl.className = bytes > MAX_BYTES ? "over" : "";
+  }
+  subjectEl.addEventListener("input", updateCount);
+  bodyEl.addEventListener("input", updateCount);
+  updateCount();
+
+  /* ---------- 語氣選擇 ---------- */
+  function setTone(t){
+    tone = t;
+    $("tone-formal").setAttribute("aria-pressed", t === "formal" ? "true" : "false");
+    $("tone-friendly").setAttribute("aria-pressed", t === "friendly" ? "true" : "false");
+    $("tone-note").textContent = t === "formal"
+      ? "正式：用較嚴格嘅檢查標準，並提示避免縮寫、用 Dear / Kind regards。"
+      : "友善：用一般檢查標準，Hi / Best 等寫法都可以接受。";
+    if(state) renderToneTips();
+  }
+  $("tone-formal").addEventListener("click", function(){ setTone("formal"); });
+  $("tone-friendly").addEventListener("click", function(){ setTone("friendly"); });
+
+  /* ---------- 分類 ---------- */
+  function categorise(m){
+    var cat = (m.rule && m.rule.category && m.rule.category.id) || "";
+    var issue = (m.rule && m.rule.issueType) || "";
+    if(cat === "TYPOS" || issue === "misspelling") return {key:"spell", label:"串字"};
+    if(cat === "PUNCTUATION" || issue === "typographical") return {key:"punct", label:"標點"};
+    if(cat === "STYLE" || cat === "REDUNDANCY" || cat === "PLAIN_ENGLISH" ||
+       cat === "COLLOQUIALISMS" || issue === "style") return {key:"style", label:"用字風格"};
+    if(cat === "CASING") return {key:"punct", label:"大小寫"};
+    return {key:"grammar", label:"文法"};
+  }
+
+  /* ---------- 檢查 ---------- */
+  checkBtn.addEventListener("click", function(){
+    var body = bodyEl.value;
+    if(!body.trim()){
+      setStatus("err", "正文係空嘅。請先貼上英文電郵正文，再按檢查。");
+      bodyEl.focus();
+      return;
+    }
+    var text = combinedText();
+    var bytes = byteLen(text);
+    if(bytes > MAX_BYTES){
+      setStatus("err", "內容太長（約 " + (bytes/1024).toFixed(1) + " KB），超出免費 API 每次約 20 KB 嘅限制。請刪減內容，或者分段檢查。");
+      return;
+    }
+    var subjectLen = subjectEl.value.trim() ? subjectEl.value.trim().length + 2 : 0;
+
+    checkBtn.disabled = true;
+    checkBtn.innerHTML = '<span class="spin"></span>檢查緊…';
+    setStatus("info", "正在傳送去 LanguageTool 檢查，請稍等…");
+
+    var params = new URLSearchParams();
+    params.set("text", text);
+    params.set("language", langEl.value);
+    if(tone === "formal") params.set("level", "picky");
+
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 30000) : null;
+
+    fetch(API, {
+      method: "POST",
+      headers: {"Content-Type": "application/x-www-form-urlencoded"},
+      body: params.toString(),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(res){
+      if(timer) clearTimeout(timer);
+      if(res.status === 429){
+        throw {kind:"rate"};
+      }
+      if(!res.ok){
+        throw {kind:"http", status: res.status};
+      }
+      return res.json();
+    }).then(function(data){
+      var matches = (data.matches || []).map(function(m){
+        var c = categorise(m);
+        return {
+          offset: m.offset, length: m.length,
+          message: m.message || "",
+          catKey: c.key, catLabel: c.label,
+          replacements: (m.replacements || []).slice(0, 5).map(function(r){ return r.value; }),
+          resolved: false, applied: null
+        };
+      });
+      state = { text: text, subjectLen: subjectLen, matches: matches, stale: false };
+      correctedEl.value = text;
+      correctedBlock.hidden = false;
+      renderResults();
+      renderToneTips();
+      if(matches.length === 0){
+        setStatus("ok", "檢查完成，冇發現文法或串字問題。改正版同原文一樣，可以直接複製使用。");
+      } else {
+        setStatus("info", "檢查完成，發現 <strong>" + matches.length + "</strong> 個問題。撳下面嘅綠色建議逐項套用，或者一次過套用全部首選建議。");
+      }
+    }).catch(function(err){
+      if(timer) clearTimeout(timer);
+      if(err && err.kind === "rate"){
+        setStatus("err", "檢查次數太密，暫時超出免費 API 嘅用量限制（每分鐘約 20 次）。請等一分鐘左右再試。");
+      } else if(err && err.kind === "http"){
+        setStatus("err", "LanguageTool 伺服器回覆錯誤（HTTP " + err.status + "）。請稍後再試；如果內容好長，可以試吓分段檢查。");
+      } else if(err && err.name === "AbortError"){
+        setStatus("err", "等候太耐，檢查已取消。請檢查網絡連線，再試一次。");
+      } else {
+        setStatus("err", "連唔到 LanguageTool（網絡錯誤）。請檢查網絡連線，或者稍後再試。");
+      }
+    }).then(function(){
+      checkBtn.disabled = false;
+      checkBtn.textContent = "檢查文法同串字";
+    });
+  });
+
+  /* ---------- 顯示結果 ---------- */
+  function contextSnippet(m){
+    var t = state.text;
+    var start = Math.max(0, m.offset - 28);
+    var end = Math.min(t.length, m.offset + m.length + 28);
+    var before = t.slice(start, m.offset).replace(/\s+/g, " ");
+    var bad = t.slice(m.offset, m.offset + m.length);
+    var after = t.slice(m.offset + m.length, end).replace(/\s+/g, " ");
+    return (start > 0 ? "…" : "") + esc(before) +
+           "<mark>" + esc(m.resolved && m.applied !== null ? m.applied : bad) + "</mark>" +
+           esc(after) + (end < t.length ? "…" : "");
+  }
+
+  function renderResults(){
+    if(!state){ return; }
+    var total = state.matches.length;
+    var done = state.matches.filter(function(m){ return m.resolved; }).length;
+    var counts = {spell:0, grammar:0, punct:0, style:0};
+    state.matches.forEach(function(m){ counts[m.catKey]++; });
+
+    var html = '<div class="summary">' +
+      '<div class="stat"><b>' + total + '</b><span>問題總數</span></div>' +
+      '<div class="stat"><b>' + counts.spell + '</b><span>串字</span></div>' +
+      '<div class="stat"><b>' + counts.grammar + '</b><span>文法</span></div>' +
+      '<div class="stat"><b>' + (counts.punct + counts.style) + '</b><span>標點／風格</span></div>' +
+      '<div class="stat"><b>' + done + '</b><span>已套用</span></div>' +
+      '</div>';
+
+    if(total === 0){
+      html += '<div class="empty">冇發現問題，寫得好好。</div>';
+    }
+    state.matches.forEach(function(m, i){
+      var where = (state.subjectLen && m.offset < state.subjectLen) ? "主旨" : "正文";
+      html += '<article class="issue' + (m.resolved ? " resolved" : "") + '">' +
+        '<div class="issue-head"><span class="tag ' + m.catKey + '">' + m.catLabel + '</span>' +
+        '<span class="where">' + where + ' · 第 ' + (i+1) + ' 項</span></div>' +
+        '<p class="snippet">' + contextSnippet(m) + '</p>' +
+        '<p class="msg">' + esc(m.message) + '</p>';
+      if(m.resolved){
+        html += '<div class="sugs"><span class="applied-note">✓ 已套用' +
+          (m.applied !== null && m.applied !== "" ? "：" + esc(m.applied) : "（已刪除）") + '</span></div>';
+      } else if(m.replacements.length){
+        html += '<div class="sugs"><span class="lbl">建議改做：</span>' +
+          m.replacements.map(function(r, j){
+            return '<button type="button" class="chip" data-i="' + i + '" data-j="' + j + '"' +
+              (state.stale ? " disabled" : "") + '>' + esc(r === "" ? "（刪除）" : r) + '</button>';
+          }).join("") + '</div>';
+      } else {
+        html += '<div class="sugs"><span class="lbl">冇自動建議，請按上面說明自行修改改正版。</span></div>';
+      }
+      html += '</article>';
+    });
+    resultsEl.innerHTML = html;
+
+    Array.prototype.forEach.call(resultsEl.querySelectorAll(".chip"), function(btn){
+      btn.addEventListener("click", function(){
+        applyReplacement(parseInt(btn.getAttribute("data-i"), 10),
+                         parseInt(btn.getAttribute("data-j"), 10));
+      });
+    });
+  }
+
+  function applyReplacement(i, j){
+    if(!state || state.stale) return;
+    var m = state.matches[i];
+    if(!m || m.resolved) return;
+    var rep = m.replacements[j];
+    var delta = rep.length - m.length;
+    state.text = state.text.slice(0, m.offset) + rep + state.text.slice(m.offset + m.length);
+    state.matches.forEach(function(other, k){
+      if(k !== i && !other.resolved && other.offset > m.offset) other.offset += delta;
+    });
+    m.resolved = true;
+    m.applied = rep;
+    m.length = rep.length;
+    correctedEl.value = state.text;
+    renderResults();
+    renderToneTips();
+    toast("已套用建議");
+  }
+
+  $("apply-all").addEventListener("click", function(){
+    if(!state){ toast("請先檢查一次"); return; }
+    if(state.stale){ toast("改正版已手動修改，請重新檢查先再套用"); return; }
+    var pending = state.matches.filter(function(m){ return !m.resolved && m.replacements.length; });
+    if(!pending.length){ toast("冇可以套用嘅建議"); return; }
+    // 由後向前套用，避免位移影響
+    var order = state.matches.map(function(m, i){ return i; })
+      .filter(function(i){ return !state.matches[i].resolved && state.matches[i].replacements.length; })
+      .sort(function(a, b){ return state.matches[b].offset - state.matches[a].offset; });
+    order.forEach(function(i){
+      var m = state.matches[i];
+      var rep = m.replacements[0];
+      state.text = state.text.slice(0, m.offset) + rep + state.text.slice(m.offset + m.length);
+      m.resolved = true; m.applied = rep; m.length = rep.length;
+    });
+    correctedEl.value = state.text;
+    renderResults();
+    renderToneTips();
+    toast("已套用 " + order.length + " 項首選建議");
+  });
+
+  correctedEl.addEventListener("input", function(){
+    if(state && correctedEl.value !== state.text && !state.stale){
+      state.stale = true;
+      renderResults();
+      toast("改正版已修改，建議套用已暫停；重新檢查可再套用");
+    }
+  });
+
+  /* ---------- 複製 / 取代 / 清除 / 範例 ---------- */
+  $("copy").addEventListener("click", function(){
+    var text = correctedEl.value;
+    if(!text){ toast("冇內容可以複製"); return; }
+    function done(){ toast("改正版已複製，可以貼去電郵"); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      correctedEl.focus(); correctedEl.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ toast("複製失敗，請手動選取文字複製"); }
+    }
+  });
+
+  $("use-corrected").addEventListener("click", function(){
+    if(!correctedEl.value){ toast("改正版係空嘅"); return; }
+    var text = correctedEl.value;
+    if(state && state.subjectLen){
+      var split = text.indexOf("\n\n");
+      if(split > -1){
+        subjectEl.value = text.slice(0, split);
+        bodyEl.value = text.slice(split + 2);
+      } else { bodyEl.value = text; }
+    } else {
+      bodyEl.value = text;
+    }
+    updateCount();
+    toast("已用改正版取代原文，可以再檢查一次確認");
+    bodyEl.focus();
+  });
+
+  $("clear").addEventListener("click", function(){
+    subjectEl.value = ""; bodyEl.value = ""; correctedEl.value = "";
+    state = null;
+    correctedBlock.hidden = true;
+    toneBlock.hidden = true;
+    setStatus(null);
+    resultsEl.innerHTML = '<div class="empty">未檢查。貼上電郵、揀好語氣，再按「檢查文法同串字」。</div>';
+    updateCount();
+    bodyEl.focus();
+  });
+
+  $("sample").addEventListener("click", function(){
+    subjectEl.value = "Meating on friday";
+    bodyEl.value = "Hi Mr Chan,\n\nI am writting to confirm our meating on friday. " +
+      "Please let me know if the time is convienient for you. Their is also a report attached for you're review.\n\n" +
+      "Thanks a lot!\nBest,\nKazu";
+    updateCount();
+    toast("已填入範例，按「檢查」試吓");
+  });
+
+  /* ---------- 語氣提示（本地規則，唔改寫） ---------- */
+  var CONTRACTIONS = {
+    "don't":"do not","doesn't":"does not","didn't":"did not","can't":"cannot","couldn't":"could not",
+    "won't":"will not","wouldn't":"would not","shouldn't":"should not","isn't":"is not","aren't":"are not",
+    "wasn't":"was not","weren't":"were not","haven't":"have not","hasn't":"has not","hadn't":"had not",
+    "i'm":"I am","we're":"we are","you're":"you are","they're":"they are","it's":"it is","that's":"that is",
+    "there's":"there is","i've":"I have","we've":"we have","i'll":"I will","we'll":"we will",
+    "i'd":"I would","let's":"let us"
+  };
+
+  function renderToneTips(){
+    if(!state){ toneBlock.hidden = true; return; }
+    var text = state.text;
+    var lower = text.toLowerCase();
+    var tips = [];
+    var firstLine = (text.split("\n").filter(function(l){ return l.trim(); })[0] || "").trim();
+    var tail = text.slice(-220).toLowerCase();
+
+    if(tone === "formal"){
+      toneTitle.textContent = "正式語氣提示";
+      if(/^(hi|hey|hello)\b/i.test(firstLine) || /\b(hi|hey)\s+\w/i.test(text.slice(0, 120))){
+        tips.push("開頭用 <code>Hi</code> 比較隨意，正式電郵建議用 <code>Dear Mr/Ms [姓氏],</code>；唔知對方姓名可用 <code>Dear Sir or Madam,</code>。");
+      } else if(!/^dear\b/i.test(firstLine) && !state.subjectLen){
+        tips.push("未見到稱呼。正式電郵建議以 <code>Dear Mr/Ms [姓氏],</code> 開頭。");
+      }
+      var found = [];
+      Object.keys(CONTRACTIONS).forEach(function(c){
+        if(new RegExp("\\b" + c.replace("'", "['’]") + "\\b", "i").test(text)) found.push(c);
+      });
+      if(found.length){
+        tips.push("正式電郵一般避免縮寫（contractions）：" +
+          found.slice(0, 6).map(function(c){ return "<code>" + esc(c) + "</code> → <code>" + esc(CONTRACTIONS[c]) + "</code>"; }).join("、") +
+          (found.length > 6 ? " 等" : "") + "。");
+      }
+      if(/\b(gonna|wanna|gotta|yeah|yep|thanks a lot|cheers)\b/i.test(text)){
+        tips.push("文中出現口語用字（例如 <code>gonna</code>、<code>thanks a lot</code>），正式場合建議改用完整、書面嘅講法，例如 <code>Thank you very much.</code>");
+      }
+      if(/\basap\b/i.test(text)){
+        tips.push("<code>ASAP</code> 喺正式電郵略嫌催迫，可改用 <code>at your earliest convenience</code>。");
+      }
+      var bangs = (text.match(/!/g) || []).length;
+      if(bangs) tips.push("文中用咗 " + bangs + " 個感嘆號，正式電郵通常用句號就足夠。");
+      if(/\b(best|thanks|cheers|regards)\s*,?\s*$/im.test(tail) || /\bbest\s*,/i.test(tail)){
+        tips.push("結尾建議用 <code>Kind regards,</code>；如果開頭用 <code>Dear Sir or Madam</code>，結尾傳統上用 <code>Yours faithfully,</code>，知道姓名就用 <code>Yours sincerely,</code>。");
+      } else if(!/(regards|sincerely|faithfully)/i.test(tail)){
+        tips.push("未見到正式結尾，建議加 <code>Kind regards,</code> 再加你嘅姓名。");
+      }
+      if(!tips.length) tips.push("用字同格式都符合正式電郵習慣，冇特別要改嘅地方。");
+    } else {
+      toneTitle.textContent = "友善語氣提示";
+      if(/dear sir or madam/i.test(text)){
+        tips.push("<code>Dear Sir or Madam</code> 好正式；如果知道對方名，友善電郵用 <code>Hi [名],</code> 會親切啲。");
+      } else if(!/^(hi|hello|dear)\b/i.test(firstLine) && !state.subjectLen){
+        tips.push("未見到稱呼，加一句 <code>Hi [名],</code> 會友善啲。");
+      }
+      if(/i am writing to (inform|advise) you/i.test(text)){
+        tips.push("<code>I am writing to inform you that…</code> 比較生硬，友善講法可以係 <code>Just to let you know…</code>");
+      }
+      if(/please do not hesitate to contact/i.test(text)){
+        tips.push("<code>Please do not hesitate to contact me</code> 係好正式嘅套語，友善版可用 <code>Feel free to get in touch</code>。");
+      }
+      if(/i would be grateful if you could/i.test(text)){
+        tips.push("<code>I would be grateful if you could…</code> 可以簡化做 <code>Could you please…?</code>，語氣自然啲。");
+      }
+      if(/(yours faithfully|yours sincerely)/i.test(tail)){
+        tips.push("結尾用 <code>Yours faithfully/sincerely</code> 偏正式，友善電郵用 <code>Best,</code> 或 <code>Thanks,</code> 就夠。");
+      } else if(!/(best|thanks|regards|cheers)/i.test(tail)){
+        tips.push("未見到結尾，建議加 <code>Best,</code> 或 <code>Thanks,</code> 再加你嘅名。");
+      }
+      tips.push("友善語氣下，縮寫（例如 <code>don't</code>、<code>I'm</code>）同 <code>Hi</code> 開頭都完全可以接受，唔使改。");
+    }
+
+    toneList.innerHTML = tips.map(function(t){ return "<li>" + t + "</li>"; }).join("");
+    toneBlock.hidden = false;
+  }
+
+  /* ---------- 下載單一 HTML ---------- */
+  $("download").addEventListener("click", function(){
+    var clone = document.documentElement.cloneNode(true);
+    // 清走用戶內容同結果，令下載檔係乾淨嘅空白工具
+    Array.prototype.forEach.call(clone.querySelectorAll("textarea,input"), function(el){
+      el.value = ""; el.removeAttribute("value"); el.textContent = "";
+    });
+    var res = clone.querySelector("#results");
+    if(res) res.innerHTML = '<div class="empty">未檢查。貼上電郵、揀好語氣，再按「檢查文法同串字」。</div>';
+    ["#corrected-block", "#tone-block"].forEach(function(sel){
+      var el = clone.querySelector(sel); if(el) el.setAttribute("hidden", "");
+    });
+    var st = clone.querySelector("#status");
+    if(st){ st.className = "status"; st.innerHTML = ""; }
+    var html = "<!doctype html>\n" + clone.outerHTML;
+    var blob = new Blob([html], {type: "text/html;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "index.html";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast("已下載 index.html，可直接 upload 去 GitHub Pages");
+  });
+})();
+</script>
+</body>
+</html>
