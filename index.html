@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231D6BF3'/%3E%3Ctext x='32' y='43' font-family='Arial,Helvetica,sans-serif' font-size='30' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E">
 <title>英文電郵文法檢查</title>
 <style>
   :root{
@@ -35,9 +35,13 @@
   button,input,select,textarea{font:inherit;color:inherit}
   button{min-height:40px;cursor:pointer}
   .wrap{max-width:1180px;margin:0 auto;padding:28px 18px 40px}
-  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+  header.top{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;margin-bottom:20px}
+  .logo{width:64px;height:64px;background:#1D6BF3;border-radius:16px;color:#ffffff;
+    display:grid;place-items:center;font-size:30px;font-weight:700;line-height:1;
+    font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+    box-shadow:0 10px 22px rgba(29,107,243,.35);user-select:none;margin-bottom:2px}
   h1{font-size:clamp(26px,4.5vw,38px);line-height:1.15;margin:0;letter-spacing:.01em}
-  .sub{color:var(--muted);margin:8px 0 0;max-width:640px}
+  .sub{color:var(--muted);margin:8px auto 0;max-width:640px}
   .badge{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);
     font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;white-space:nowrap}
   @media (prefers-color-scheme: dark){.badge{color:#bcd2ff}}
@@ -129,6 +133,7 @@
 <body>
 <div class="wrap">
   <header class="top">
+    <div class="logo" aria-hidden="true">G</div>
     <div>
       <h1>英文電郵文法檢查</h1>
       <p class="sub">貼上英文電郵，即時檢查文法、串字同標點，逐項睇建議，一鍵套用同複製改正版。</p>
